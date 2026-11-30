@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <link href="./style_cartes.css" rel="stylesheet" type="text/css" />
+
+    <script src="/leaflet/leaflet.js"></script>
+
+    <link rel="stylesheet" href="/leaflet/leaflet.css" type="text/css" />
+    <script src="leaflet/fullscreen/Control.FullScreen.js"></script>
+    <link rel="stylesheet" href="leaflet/fullscreen/Control.FullScreen.css" />
+
+    <script src="leaflet/shp/dist/shp.js"></script>
+    <script src="leaflet/leaflet-shpfile/leaflet.shpfile.js"></script>
+    <link
+      rel="stylesheet"
+      href="leaflet/leaflet-control-geocoder/dist/Control.Geocoder.css"
+    />
+    <script src="leaflet/leaflet-control-geocoder/dist/Control.Geocoder.js"></script>
+    <style>
+      .legend {
+        background-color: white;
+        box-shadow: 5px 5px 10px black;
+        border-radius: 5px;
+        padding: 5px;
+      }
+      .legend i {
+        width: 18px;
+        height: 18px;
+        float: left;
+        margin-right: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <table width="100%">
+      <tr>
+        <td>
+          <div id="map" style="width: 1300px; height: 800px"></div>
+        </td>
+        <td style="vertical-align: top; text-align: left">
+          <!-- création du bouton de recherche des coordonnées-->
+
+          <h3 id="info"></h3>
+          <div class="button">
+            <p>
+              Cliquez sur le bouton et tapez la longitude et la latitutde du
+              lieu de votre choix
+            </p>
+            <button onclick="GoTo()" class="button2">Go To</button>
+          </div>
+          <br />
+          <br />
+          <div id="message" class="dep">
+            Affichez la couche "département" et cliquez pour avoir son nom !
+          </div>
+          <br />
+          <br />
+          <div id="Profondeur" class="dep">
+            Affichez une couche de sol et cliquez pour avoir ses propriétés
+          </div>
+          <br />
+          <div id="Type sol" class="dep"></div>
+          <br />
+          <div id="Mat par" class="dep"></div>
+          <br />
+          <div id="Texture" class="dep"></div>
+          <div class="page_d_acceuil">
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <br />
+            <a href="./Index.html">Retour à la page d'acceuil</a>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <script>
+      //////////////////////////// CREATION DE LA CARTE /////////////////////////////////////////////////////////////
+      var map = L.map("map");
+      // Centrer la vue sur le centre de la France
+      map.setView([46.858, 3.14], 6);
+
+      /////////////////////////// FOND DE CARTE ////////////////////////////////////////////////////////////
+      //rajouter couche OpenStreetMap
+      var osmLayer = L.tileLayer("http://{s}.tile.osm.org/{z}/{x}/{y}.png");
+      osmLayer.addTo(map);
+      // couche Topographie
+      var osmTopo = L.tileLayer(
+        "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
+      );
+      // IGN carte
+      var IGN = L.tileLayer(
+        "https://data.geopf.Fr/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
+      );
+      //IGN plan
+      var IGN_plan = L.tileLayer(
+        "https://data.geopf.Fr/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
+      );
+
+      /////////////////////////////////////////////// COUCHES SUPERPOSES /////////////////////////////////////////////////////////////////////
+      // Ajoute la couche départements et région
+      var myStyleDep = {
+        color: "blue",
+        weight: 2.5,
+        opacity: 0.5,
+        fillOpacity: 0,
+      };
+      var myStyleReg = {
+        color: "red",
+        weight: 5,
+        opacity: 1,
+        fillOpacity: 0,
+      };
+
+      var dep = new L.Shapefile("data/departement.zip", { style: myStyleDep });
+      function readGeojson(fichier) {
+        var xmlhttp = new XMLHttpRequest();
+        xmlhttp.open("GET", fichier, false);
+        xmlhttp.overrideMimeType("application/json");
+        xmlhttp.send();
+        return JSON.parse(xmlhttp.responseText);
+      }
+      var region = new L.GeoJSON(readGeojson("data/regions.geojson"), {
+        style: myStyleReg,
+      });
+
+      Reg_Et_Dep = L.layerGroup([dep, region]);
+
+      ///////////////////////////// PROFONDEUR DES SOLS/STU_ROO ////////////////////////////////////////
+
+      //liste et style profondeur sol ROO
+      liste_couleur_ROO = [
+        ["grey", "Pas de données"],
+        ["lightgreen", "Pas d'obstacles aux racines entre 0 et 80cm"],
+        ["green", "Obstacles aux racines entre 60 et 80cm"],
+        ["darkgreen", "Obstacles aux racines entre 40 et 60cm"],
+        ["yellow", "Obstacles aux racines entre 20 et 40cm"],
+        ["orange", "Obstacles aux racines entre 0 et 80cm"],
+        ["red", "Obstacles aux racines entre 0 et 20cm"],
+      ];
+
+      function styleROO(feature) {
+        for (i = 0; i < liste_couleur_ROO.length; i++) {
+          if (feature.properties.STU_ROO == i) {
+            couleur = liste_couleur_ROO[i][0];
+          }
+        }
+        return {
+          weight: 2,
+          fillOpacity: 1,
+          opacity: 0,
+          fillColor: couleur,
+        };
+      }
+      //rajouter shapefile profondeur sol ROO
+      var prof_sol = new L.Shapefile("SOLS_WGS84_simple.zip", {
+        style: styleROO,
+      });
+
+      //Insertion d'une légende profondeur sol ROO
+      legend_ROO = L.control({ position: "bottomleft" });
+      legend_ROO.onAdd = function (map, update_opacity_ROO) {
+        var div = L.DomUtil.create("div", "legend");
+        div.innerHTML = "<b>Profondeur des sols</b>";
+        div.innerHTML +=
+          "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+        div.innerHTML += `<input id="check_legend_ROO" type="checkbox" onclick="verif_check_ROO()" checked><br>`;
+        div.innerHTML += `Opacité : <input
+                type="range"
+                min="0"
+                max="100"
+                value="100"
+                class="slider"
+                id="slider"
+                onchange="update_opacity_ROO(this.value)"
+              />
+              <br>
+              `;
+        for (i = 0; i <= 6; i++) {
+          div.innerHTML +=
+            "<i style=background-color:" +
+            liste_couleur_ROO[i][0] +
+            "></i>" +
+            liste_couleur_ROO[i][1] +
+            "<br>";
+        }
+
+        return div;
+      };
+
+      //Afficher ou masquer legende ROO
+      function verif_check_ROO() {
+        var checkbox = document.getElementById("check_legend_ROO");
+        if (checkbox.checked) {
+          legend_ROO.remove();
+          legend_ROO = L.control({ position: "bottomleft" });
+          legend_ROO.onAdd = function (map, update_opacity_ROO) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "<b>Profondeur des sols</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbspLégende :";
+            div.innerHTML += `<input id="check_legend_ROO" type="checkbox" onclick="verif_check_ROO()" checked><br>`;
+            div.innerHTML += `Opacité : <input
+                type="range"
+                min="0"
+                max="100"
+                value="100"
+                class="slider"
+                id="slider"
+                onchange="update_opacity_ROO(this.value)"
+              />
+              <br>
+              `;
+            for (i = 0; i <= 6; i++) {
+              div.innerHTML +=
+                "<i style=background-color:" +
+                liste_couleur_ROO[i][0] +
+                "></i>" +
+                liste_couleur_ROO[i][1] +
+                "<br>";
+            }
+
+            return div;
+          };
+          legend_ROO.addTo(map);
+        } else {
+          legend_ROO.remove();
+          legend_ROO = L.control({ position: "bottomleft" });
+          legend_ROO.onAdd = function (map, update_opacity_ROO) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "<b>Profondeur des sols</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+            div.innerHTML += `<input id="check_legend_ROO" type="checkbox" onclick="verif_check_ROO()" ><br>`;
+            div.innerHTML += `Opacité : <input
+                type="range"
+                min="0"
+                max="100"
+                value="100"
+                class="slider"
+                id="slider"
+                onchange="update_opacity_ROO(this.value)"
+              />
+              <br>
+              `;
+
+            return div;
+          };
+          legend_ROO.addTo(map);
+        }
+      }
+
+      // faire apparaître ou disparaître la légende prof sol
+      map.on("overlayadd", function (event) {
+        if (event.name === "Profondeur des sols") {
+          legend_ROO.addTo(map);
+        }
+      });
+      map.on("overlayremove", function (event) {
+        if (event.name === "Profondeur des sols") {
+          legend_ROO.remove();
+        }
+      });
+
+      //Opacité légende prof sol
+      function update_opacity_ROO(value) {
+        prof_sol.setStyle({ fillOpacity: value / 100 });
+      }
+
+      ///////////////////////////TYPE DE SOL/HWSD_FAO90///////////////////////////////////////////////////
+
+      //liste et style Type sol
+      liste_couleur_HWSD_FAO90 = [
+        ["AC", "#1f77b4", "Acrisols"],
+        ["AL", "#ff7f0e", "Alisols"],
+        ["AN", "#2ca02c", "Andosols"],
+        ["AT", "#d62728", "Anthrosols"],
+        ["AR", "#9467bd", "Arenosols"],
+        ["CL", "#8c564b", "Calcisols"],
+        ["CM", "#e377c2", "Cambisols"],
+        ["CH", "#7f7f7f", "Chernozems"],
+        ["FR", "#bcbd22", "Ferralsols"],
+        ["FL", "#17becf", "Fluvisols"],
+        ["GL", "#aec7e8", "Gleysols"],
+        ["GR", "#ffbb78", "Greyezems"],
+        ["GY", "#98df8a", "Gypsisols"],
+        ["HS", "#ff9896", "Histosols"],
+        ["KS", "#c5b0d5", "Kastanozems"],
+        ["LP", "#c49c94", "Leptosols"],
+        ["LX", "#f7b6d2", "Lixisols"],
+        ["LV", "#c7c7c7", "Luvisols"],
+        ["NT", "#dbdb8d", "Nitisols"],
+        ["PH", "#9edae5", "Phaeozems"],
+        ["PL", "#1b4f72", "Planosols"],
+        ["PT", "#922b21", "Plinthosols"],
+        ["PZ", "#145a32", "Podzols"],
+        ["PD", "#4a235a", "Podzoluvisols"],
+        ["RG", "#ec7063", "Regosols"],
+        ["SC", "#82e0aa", "Solonchaks"],
+        ["SN", "#3498db", "Solonetz"],
+        ["VR", "#d68910", "Vertisols"],
+      ];
+
+      function styleHWSD_FAO90(feature) {
+        for (i = 0; i < liste_couleur_HWSD_FAO90.length; i++) {
+          if (feature.properties.HWSD_FAO90 == liste_couleur_HWSD_FAO90[i][0]) {
+            couleur = liste_couleur_HWSD_FAO90[i][1];
+          }
+        }
+        return {
+          weight: 2,
+          fillOpacity: 1,
+          opacity: 0,
+          fillColor: couleur,
+        };
+      }
+      //rajouter shapefile type sol
+      var type_sol = new L.Shapefile("SOLS_WGS84_simple.zip", {
+        style: styleHWSD_FAO90,
+      });
+
+      //Insertion d'une légende type sol
+
+      legend_HWSD_FAO90 = L.control({ position: "bottomleft" });
+      legend_HWSD_FAO90.onAdd = function (map, update_opacity_HWSD_FAO90) {
+        var div = L.DomUtil.create("div", "legend");
+        div.innerHTML = "<b>Type de sol</b>";
+        div.innerHTML +=
+          "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+        div.innerHTML += `<input id="check_legend_HWSD_FAO90" type="checkbox" onclick="verif_check_HWSD_FAO90()" checked><br>`;
+        div.innerHTML += `Opacité : <input
+                type="range"
+                min="0"
+                max="100"
+                value="100"
+                class="slider"
+                id="slider"
+                onchange="update_opacity_HWSD_FAO90(this.value)"
+              />
+              <br>
+              `;
+
+        for (i = 0; i < liste_couleur_HWSD_FAO90.length; i++) {
+          div.innerHTML +=
+            "<i style=background-color:" +
+            liste_couleur_HWSD_FAO90[i][1] +
+            "></i>" +
+            liste_couleur_HWSD_FAO90[i][2] +
+            "<br>";
+        }
+
+        return div;
+      };
+
+      //Afficher ou masquer legende HWSD_FAO90
+      function verif_check_HWSD_FAO90() {
+        var checkbox = document.getElementById("check_legend_HWSD_FAO90");
+        if (checkbox.checked) {
+          legend_HWSD_FAO90.remove();
+          legend_HWSD_FAO90 = L.control({ position: "bottomleft" });
+          legend_HWSD_FAO90.onAdd = function (map, update_opacity_HWSD_FAO90) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "<b>Type de sol</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+            div.innerHTML += `<input id="check_legend_HWSD_FAO90" type="checkbox" onclick="verif_check_HWSD_FAO90()" checked><br>`;
+            div.innerHTML += `Opacité : <input
+                type="range"
+                min="0"
+                max="100"
+                value="100"
+                class="slider"
+                id="slider"
+                onchange="update_opacity_HWSD_FAO90(this.value)"
+              />
+              <br>
+              `;
+
+            for (i = 0; i < liste_couleur_HWSD_FAO90.length; i++) {
+              div.innerHTML +=
+                "<i style=background-color:" +
+                liste_couleur_HWSD_FAO90[i][1] +
+                "></i>" +
+                liste_couleur_HWSD_FAO90[i][2] +
+                "<br>";
+            }
+
+            return div;
+          };
+          legend_HWSD_FAO90.addTo(map);
+        } else {
+          legend_HWSD_FAO90.remove();
+          legend_HWSD_FAO90 = L.control({ position: "bottomleft" });
+          legend_HWSD_FAO90.onAdd = function (map, update_opacity_HWSD_FAO90) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "<b>Type de sol</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+            div.innerHTML += `<input id="check_legend_HWSD_FAO90" type="checkbox" onclick="verif_check_HWSD_FAO90()"><br>`;
+            div.innerHTML += `Opacité : <input
+                type="range"
+                min="0"
+                max="100"
+                value="100"
+                class="slider"
+                id="slider"
+                onchange="update_opacity_HWSD_FAO90(this.value)"
+              />
+              <br>
+              `;
+            return div;
+          };
+          legend_HWSD_FAO90.addTo(map);
+        }
+      }
+
+      // faire apparaître ou disparaître la légende type sol
+      map.on("overlayadd", function (event) {
+        if (event.name === "Type de sol") {
+          legend_HWSD_FAO90.addTo(map);
+        }
+      });
+      map.on("overlayremove", function (event) {
+        if (event.name === "Type de sol") {
+          legend_HWSD_FAO90.remove();
+        }
+      });
+
+      //Opacité legende type sol
+      function update_opacity_HWSD_FAO90(value) {
+        type_sol.setStyle({ fillOpacity: value / 100 });
+      }
+
+      //////////////////////////////////////Matériaux parental/STU_MAT11//////////////////////////////////
+      //liste et style materiaux parental
+      liste_couleur_STU_MAT11 = [
+        ["0", "#808080", "No information"],
+        ["1", "#1f78b4", "Undifferentiated alluvial deposits"],
+        ["2", "#33a02c", "Calcareous rocks"],
+        ["3", "#e31a1c", "Clayey materials"],
+        ["4", "#ff7f00", "Sandy materials"],
+        ["5", "#6a3d9a", "Loamy materials"],
+        ["6", "#b15928", "Detrital formations"],
+        ["7", "darkblue", "Crystalline rocks and migmatites"],
+        ["8", "#fb9a99", "Volcanic rocks"],
+        ["9", "#fdbf6f", "Other rocks"],
+      ];
+
+      function styleSTU_MAT11(feature) {
+        for (i = 0; i < liste_couleur_STU_MAT11.length; i++) {
+          if (feature.properties.STU_MAT11 == liste_couleur_STU_MAT11[i][0]) {
+            couleur = liste_couleur_STU_MAT11[i][1];
+          }
+        }
+        return {
+          weight: 2,
+          fillOpacity: 1,
+          opacity: 0,
+          fillColor: couleur,
+        };
+      }
+      //rajouter shapefile materiau parental
+      var materiaux_parental = new L.Shapefile("SOLS_WGS84_simple.zip", {
+        style: styleSTU_MAT11,
+      });
+
+      //Insertion d'une légende materiaux parental
+      legend_STU_MAT11 = L.control({ position: "bottomleft" });
+      legend_STU_MAT11.onAdd = function (map, update_opacity_STU_MAT11) {
+        var div = L.DomUtil.create("div", "legend");
+        div.innerHTML = "Matériaux parental</b>";
+        div.innerHTML +=
+          "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+        div.innerHTML += `<input id="check_legend_STU_MAT11" type="checkbox" onclick="verif_check_STU_MAT11()" checked><br>`;
+        div.innerHTML += `Opacité : <input
+                type="range"
+                min="0"
+                max="100"
+                value="100"
+                class="slider"
+                id="slider"
+                onchange="update_opacity_STU_MAT11(this.value)"
+              />
+              <br>
+              `;
+
+        for (i = 0; i < liste_couleur_STU_MAT11.length; i++) {
+          div.innerHTML +=
+            "<i style=background-color:" +
+            liste_couleur_STU_MAT11[i][1] +
+            "></i>" +
+            liste_couleur_STU_MAT11[i][2] +
+            "<br>";
+        }
+
+        return div;
+      };
+
+      //Afficher ou masquer legende STU_MAT11
+      function verif_check_STU_MAT11() {
+        var checkbox = document.getElementById("check_legend_STU_MAT11");
+        if (checkbox.checked) {
+          legend_STU_MAT11.remove();
+          legend_STU_MAT11 = L.control({ position: "bottomleft" });
+          legend_STU_MAT11.onAdd = function (map, update_opacity_STU_MAT11) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "Matériaux parental</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+            div.innerHTML += `<input id="check_legend_STU_MAT11" type="checkbox" onclick="verif_check_STU_MAT11()" checked><br>`;
+            div.innerHTML += `Opacité : <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="100"
+                  class="slider"
+                  id="slider"
+                  onchange="update_opacity_STU_MAT11(this.value)"
+                />
+                <br>
+                `;
+
+            for (i = 0; i < liste_couleur_STU_MAT11.length; i++) {
+              div.innerHTML +=
+                "<i style=background-color:" +
+                liste_couleur_STU_MAT11[i][1] +
+                "></i>" +
+                liste_couleur_STU_MAT11[i][2] +
+                "<br>";
+            }
+
+            return div;
+          };
+          legend_STU_MAT11.addTo(map);
+        } else {
+          legend_STU_MAT11.remove();
+          legend_STU_MAT11 = L.control({ position: "bottomleft" });
+          legend_STU_MAT11.onAdd = function (map, update_opacity_STU_MAT11) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "Matériaux parental</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+            div.innerHTML += `<input id="check_legend_STU_MAT11" type="checkbox" onclick="verif_check_STU_MAT11()" ><br>`;
+            div.innerHTML += `Opacité : <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="100"
+                  class="slider"
+                  id="slider"
+                  onchange="update_opacity_STU_MAT11(this.value)"
+                />
+                <br>
+                `;
+
+            return div;
+          };
+          legend_STU_MAT11.addTo(map);
+        }
+      }
+
+      // faire apparaître ou disparaître la légende materiau parental
+      map.on("overlayadd", function (event) {
+        if (event.name === "Matériaux parental") {
+          legend_STU_MAT11.addTo(map);
+        }
+      });
+      map.on("overlayremove", function (event) {
+        if (event.name === "Matériaux parental") {
+          legend_STU_MAT11.remove();
+        }
+      });
+
+      //Opacité materiau parental
+      function update_opacity_STU_MAT11(value) {
+        materiaux_parental.setStyle({ fillOpacity: value / 100 });
+      }
+
+      ///////////////////////////////////////////////// Texture /////////////////////////////////////////////////:
+
+      liste_couleur_HWSD_T_USD = [
+        [1, "#8a0049", "silty clay"], // Rose foncé
+        [2, "#ff9c7b", "silty clay"], // Rose clair
+        [3, "#f6319b", "clay"], // Rose moyen
+        [4, "#f7c69c", "silty clay loam"], // Orange clair
+        [5, "#fe83bd", "clay loam"], // Rose pâle
+        [6, "#fefe00", "silt"], // Jaune
+        [7, "#ffffb5", "silt loam"], // Jaune pâle
+        [8, "#b5a5ce", "sandy clay"], // Beige
+        [9, "#b5e7ad", "loam"], // Vert clair
+        [10, "#bdd6e7", "sandy clay loam"], // Bleu clair
+        [11, "#84d6e7", "sandy loam"], // Bleu
+        [12, "#64bcd4", "loamy sand"], // Vert d'eau
+        [13, "#00a5c6", "sand"], // Jaune vif
+      ];
+
+      function styleS_HWSD_T_USD(feature) {
+        for (i = 0; i < liste_couleur_HWSD_T_USD.length; i++) {
+          if (feature.properties.HWSD_T_USD == liste_couleur_HWSD_T_USD[i][0]) {
+            couleur = liste_couleur_HWSD_T_USD[i][1];
+          }
+        }
+        return {
+          weight: 2,
+          fillOpacity: 1,
+          opacity: 0,
+          fillColor: couleur,
+        };
+      }
+      //rajouter shapefile materiau parental
+      var texture = new L.Shapefile("SOLS_WGS84_simple.zip", {
+        style: styleS_HWSD_T_USD,
+      });
+
+      //Insertion d'une légende materiaux parental
+      legend_HWSD_T_USD = L.control({ position: "bottomleft" });
+      legend_HWSD_T_USD.onAdd = function (map, update_opacity_HWSD_T_USD) {
+        var div = L.DomUtil.create("div", "legend");
+        div.innerHTML = "<b>Texture</b>";
+        div.innerHTML +=
+          "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+        div.innerHTML += `<input id="check_legend_HWSD_T_USD" type="checkbox" onclick="verif_check_HWSD_T_USD()" checked><br>`;
+        div.innerHTML += `Opacité : <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value="100"
+                            class="slider"
+                            id="slider"
+                            onchange="update_opacity_HWSD_T_USD(this.value)"
+                          />
+                          <br>
+                          `;
+
+        div.innerHTML += '<img src="legend_texture.png" width=310px>';
+        return div;
+      };
+
+      //Afficher ou masquer legende HWSD_T_USD
+      function verif_check_HWSD_T_USD() {
+        var checkbox = document.getElementById("check_legend_HWSD_T_USD");
+        if (checkbox.checked) {
+          legend_HWSD_T_USD.remove();
+          legend_HWSD_T_USD = L.control({ position: "bottomleft" });
+          legend_HWSD_T_USD.onAdd = function (map, update_opacity_HWSD_T_USD) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "<b>Texture</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+            div.innerHTML += `<input id="check_legend_HWSD_T_USD" type="checkbox" onclick="verif_check_HWSD_T_USD()" checked><br>`;
+            div.innerHTML += `Opacité : <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value="100"
+                            class="slider"
+                            id="slider"
+                            onchange="update_opacity_HWSD_T_USD(this.value)"
+                          />
+                          <br>
+                          `;
+
+            div.innerHTML += '<img src="legend_texture.png" width=310px>';
+            return div;
+          };
+          legend_HWSD_T_USD.addTo(map);
+        } else {
+          legend_HWSD_T_USD.remove();
+          legend_HWSD_T_USD = L.control({ position: "bottomleft" });
+          legend_HWSD_T_USD.onAdd = function (map, update_opacity_HWSD_T_USD) {
+            var div = L.DomUtil.create("div", "legend");
+            div.innerHTML = "<b>Texture</b>";
+            div.innerHTML +=
+              "&nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp &nbsp Légende :";
+            div.innerHTML += `<input id="check_legend_HWSD_T_USD" type="checkbox" onclick="verif_check_HWSD_T_USD()"><br>`;
+            div.innerHTML += `Opacité : <input
+                            type="range"
+                            min="0"
+                            max="100"
+                            value="100"
+                            class="slider"
+                            id="slider"
+                            onchange="update_opacity_HWSD_T_USD(this.value)"
+                          />
+                          <br>
+                          `;
+            return div;
+          };
+          legend_HWSD_T_USD.addTo(map);
+        }
+      }
+
+      // faire apparaître ou disparaître la légende
+      map.on("overlayadd", function (event) {
+        if (event.name === "Texture") {
+          legend_HWSD_T_USD.addTo(map);
+        }
+      });
+      map.on("overlayremove", function (event) {
+        if (event.name === "Texture") {
+          legend_HWSD_T_USD.remove();
+        }
+      });
+
+      //Opacité materiau parental
+      function update_opacity_HWSD_T_USD(value) {
+        texture.setStyle({ fillOpacity: value / 100 });
+      }
+
+      //////////////////////////////////////////////////////FONCTIONS GENERALES////////////////////////////////////////
+
+      // bouton plein écran
+      var fsControl = new L.Control.FullScreen();
+      fsControl.addTo(map);
+
+      // Ajoute le bouton pour aller aux coordonnées choisies
+      function GetCommune(lat, lon) {
+        var xmlhttp = new XMLHttpRequest();
+        lien = "https://geo.api.gouv.fr/communes?fields=code,nom&lat=";
+        lien += String(lat) + "&lon=" + String(lon);
+        xmlhttp.open("GET", lien, false);
+        xmlhttp.overrideMimeType("application/json");
+        xmlhttp.send();
+        objGEO = JSON.parse(xmlhttp.responseText);
+        return objGEO[0].nom;
+      }
+      function GetDepartement(lat, lon) {
+        var xmlhttp = new XMLHttpRequest();
+        lien = "https://geo.api.gouv.fr/communes?fields=departement&lat=";
+        lien += String(lat) + "&lon=" + String(lon);
+        xmlhttp.open("GET", lien, false);
+        xmlhttp.overrideMimeType("application/json");
+        xmlhttp.send();
+        objGEO = JSON.parse(xmlhttp.responseText);
+        return objGEO[0].departement.nom;
+      }
+      function GoTo() {
+        position = prompt("Longitude Latitude ?").split(" ");
+        lon = parseFloat(position[0]);
+        lat = parseFloat(position[1]);
+        map.setView([lat, lon], 12);
+        com = GetCommune(lat, lon);
+        dep = GetDepartement(lat, lon);
+        msg = "département= ".concat(dep, " commune= ", com);
+        document.getElementById("info").innerHTML = msg;
+      }
+
+      //montre le nom du département
+      function departement_event(e) {
+        document.getElementById("message").innerHTML =
+          "<b>Département :</b><br>" + e.layer.feature.properties.nom;
+      }
+      dep.on("click", departement_event);
+      //montre les propriétes du sol
+
+      function event_info(e) {
+        for (var i = 0; i < liste_couleur_ROO.length; i++) {
+          if (e.layer.feature.properties.STU_ROO === i) {
+            document.getElementById("Profondeur").innerHTML =
+              "<b>Profondeur :<br></b>" + liste_couleur_ROO[i][1];
+          }
+        }
+        for (var i = 0; i < liste_couleur_HWSD_FAO90.length; i++) {
+          if (
+            e.layer.feature.properties.HWSD_FAO90 ===
+            liste_couleur_HWSD_FAO90[i][0]
+          ) {
+            document.getElementById("Type sol").innerHTML =
+              "<b>Type de sol :<br></b>" + liste_couleur_HWSD_FAO90[i][2];
+          }
+        }
+        for (var i = 0; i < liste_couleur_STU_MAT11.length; i++) {
+          if (e.layer.feature.properties.STU_MAT11 === i) {
+            document.getElementById("Mat par").innerHTML =
+              "<b>Roche mère :<br></b>" + liste_couleur_STU_MAT11[i][2];
+          }
+        }
+        for (var i = 0; i < liste_couleur_HWSD_T_USD.length; i++) {
+          if (e.layer.feature.properties.HWSD_T_USD === i + 1) {
+            document.getElementById("Texture").innerHTML =
+              "<b>Texture:<br></b>" + liste_couleur_HWSD_T_USD[i][2];
+          }
+        }
+      }
+
+      type_sol.on("click", event_info);
+      prof_sol.on("click", event_info);
+      materiaux_parental.on("click", event_info);
+      texture.on("click", event_info);
+
+      //rechercher une adresse
+      L.Control.geocoder().addTo(map);
+
+      ///////////////////////////////////////Panneau pour choisir les couches///////////////////////////////////////
+
+      var layerSwitcher = L.control.layers(
+        {
+          Openstreemap: osmLayer,
+          "OSM topographique": osmTopo,
+          IGN: IGN,
+          "IGN plans": IGN_plan,
+        },
+        {
+          "Région & Département": Reg_Et_Dep,
+          "Profondeur des sols": prof_sol,
+          "Type de sol": type_sol,
+          "Matériaux parental": materiaux_parental,
+          Texture: texture,
+        }
+      );
+      layerSwitcher.addTo(map);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compte-rendu - Carte Interactive GeoPopote</title>
+    <link href="./style_cr..css" rel="stylesheet" type="text/css" />
+  </head>
+
+  <body>
+    <header>
+      <h1>Compte-rendu du projet GeoPopote</h1>
+    </header>
+
+    <main>
+      <section id="introduction">
+        <h2>Concept et objectifs</h2>
+        <p>
+          Nous avons développé une carte interactive et pratique permettant aux
+          utilisateurs d'accéder à toutes les informations dont ils ont besoin.
+        </p>
+      </section>
+
+      <section id="interface">
+        <h2>Description de l'interface</h2>
+        <p>
+          Lorsqu'un utilisateur clique sur la carte centrale de la page
+          d'accueil, il accède à une interface composée de :
+        </p>
+        <ul>
+          <li>Une carte occupant 80% de l'espace</li>
+          <li>
+            Un panneau d'informations textuelles couvrant les 20% restants à
+            droite
+          </li>
+        </ul>
+      </section>
+
+      <section id="fonctionnalites">
+        <h2>Fonctionnalités principales</h2>
+        <article>
+          <h3>Recherche géographique</h3>
+          <p>
+            Une barre de recherche permet de localiser une adresse et centrer la
+            carte sur le lieu demandé, même lorsque différentes couches sont
+            affichées.
+          </p>
+        </article>
+
+        <article>
+          <h3>Navigation précise</h3>
+          <p>
+            Une fonction "Go to" permet de saisir des coordonnées exactes. Après
+            centrage sur la zone, l'utilisateur peut cliquer pour afficher les
+            informations des layers actifs dans le panneau de droite.
+          </p>
+        </article>
+      </section>
+
+      <section id="couches">
+        <h2>Les couches cartographiques</h2>
+        <p>Plusieurs couches de base sont disponibles :</p>
+        <ul>
+          <li>OSM (OpenStreetMap standard)</li>
+          <li>OSM Topo</li>
+          <li>IGN (Institut National de l'Information Géographique)</li>
+          <li>IGN Plans</li>
+        </ul>
+        <p>
+          Chacune de ces couches offre des informations différentes et
+          complémentaires, répondant à divers besoins.
+        </p>
+      </section>
+
+      <section id="surcouches">
+        <h2>Les surcouches thématiques</h2>
+        <article>
+          <h3>Départements et régions</h3>
+          <p>
+            Une couche administrative (région et département) permettant la
+            localisation. Lorsqu'elle est activé en dernière, un clic affiche
+            les informations du département dans le panneau latéral.
+          </p>
+        </article>
+
+        <article>
+          <h3>Données pédologiques</h3>
+          <ul>
+            <li><strong>Profondeur des sols</strong> avec légende associée</li>
+            <li><strong>Types de sols</strong> avec leur légende respective</li>
+            <li><strong>Matériau parental</strong> (roche mère)</li>
+            <li>
+              <strong>Texture des sols</strong> avec un diagramme textural pour
+              visualiser les pourcentages
+            </li>
+          </ul>
+        </article>
+      </section>
+
+      <section id="interaction">
+        <h2>Interaction avec les couches</h2>
+        <p>Pour chaque surcouche pédologique :</p>
+        <ul>
+          <li>
+            La légende peut être affichée ou masquée pour gagner de l'espace
+          </li>
+          <li>
+            L'opacité est réglable permettant la superposition des couches
+          </li>
+          <li>
+            Les informations s'affichent dans le panneau latéral lorsqu'une
+            couche pédologique est activée en dernière.
+          </li>
+        </ul>
+        <p>
+          Ces fonctionnalités rendent la navigation plus intuitive et
+          confortable.
+        </p>
+        <h1>Points techniques :</h1>
+        <p>
+          Sur le code il est possible de trouver des sliders pour l'opacité,des
+          évènements avec le clic de la souris, des boutons qui actionnent
+          ensuite des fonctions qui affichent ou non les couches selon que le
+          bouton est cliqué, des GeoJSON pour les cartes, des sélecteurs de
+          layers. L'utilisation d'update, de setstyle et d'autres fonctions pour
+          modifier en direct l'affichage a été utilisée.
+          <br />
+          Des api et XMLHttpReques sont utilisées pour les fonds de carte et
+          sinon cela vient des fichiers. Un goTo aussi. Des groupes de layer
+          sont faits (departement et région) pour plus de visibilité.
+
+          <br />Pour un programme optimisé, nous avosn fait des lites pour la
+          légende avec les couleurs à utiliser, la légende correspondante et le
+          code utilisé. Ainsi nous faisons plusieur fois appel à cette liste de
+          liste (pour la légende, pour la carte, pour les informations).
+        </p>
+
+        <h3>Sources :</h3>
+        <p>
+          Les cartes sont issues de la FAO, OpenStreeMap, l'IGN et l'INRA.
+          <b><br />ATTENTION !</b> Les cartes sont à l'échelle 1/1 000 000 donc
+          non précises ! NE PAS UTILISER POUR UNE UTILISATION PRÉCISE (précision
+          inférieure à la centaine de mètre)
+          <br />
+          Merci aux Beatles
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <nav>
+        <a href="Index.html" class="accueil">Retour à l'accueil</a>
+      </nav>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+h1 {
+  font-family: "Chiller";
+  font-size: 60px;
+  color: rgb(241, 0, 0);
+  margin-bottom: 600px;
+}
+
+body {
+  padding-top: 5%;
+  background-image: url("./images/la_webmateam.png");
+  background-size: cover;
+
+  background-repeat: no-repeat;
+}
+
+.accueil {
+  font-size: 40px;
+  background-color: rgb(255, 111, 255);
+}
+
+.div {
+  text-align: center;
+}
+
+.gif {
+  width: 10;
+  height: auto;
+}

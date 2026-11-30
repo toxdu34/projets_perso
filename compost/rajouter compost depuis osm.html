@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8"/>
+
+    <title>Carte des Points de Recyclage Organique</title>
+    <meta charset="UTF-8"/>
+
+
+    <script src="leaflet/leaflet.js"></script>
+    <link rel="stylesheet" href="leaflet/leaflet.css"/>
+
+    <script src="leaflet/fullscreen/Control.FullScreen.js"></script>
+    <link rel="stylesheet" href="leaflet/fullscreen/Control.FullScreen.css"/>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous"/>
+    <link href="./style_cartes.css" rel="stylesheet" type="text/css"/>
+</head>
+
+
+<body>
+<h1>Carte des Points de Recyclage Organique<br/></h1>
+<div class="container" style="max-width: 100% !important">
+    <div class="row">
+        <div class="col-9 ">
+            <div id="map" style="width: 100%; height: 800px"></div>
+        </div>
+
+        <div class="col-3 ">
+            <div class="info_compost" id="info_compost"> Cliquez sur un point pour avoir des informations.</div>
+            <br>
+            <div id="tableau" style="visibility: hidden">
+                <table style="border-collapse: collapse; text-align: center" ; width="100%">
+                    <tr style="border: 1px solid black; ">
+                        <td style="border: 1px solid black; width: 50%"><b>Autorisé</b></td>
+                        <td style="border: 1px solid black;"><b>Interdit</b></td>
+                    </tr>
+                    <tr style="border: 1px solid black;">
+                        <td style="border: 1px solid black;">
+                            <div id="Autor"></div>
+                        </td>
+                        <td style="border: 1px solid black;">
+                            <div id="Inter"></div>
+                        </td>
+                    </tr>
+                </table>
+                <br>
+
+                Voir le trajet depuis votre position :
+
+                <button id="foot" class="trajet"><img src="by_foot.png" width="30px" height="30px"/></button>
+                <button id="bicycle" class="trajet"><img src="by_bike.png" width="30px" height="30px"/></button>
+                <button id="car" class="trajet"><img src="by_car.png" width="30px" height="30px"/></button>
+
+
+                <!--                <img src="by_foot.png"  style="width:100px"/>-->
+            </div>
+        </div>
+    </div>
+</div>
+<button onclick="ville()">
+    Trouver un compsot dans ma ville (plus rapide)
+</button>
+<button onclick="lieu()">
+    Trouver le compost le plus proche (plus long)
+</button>
+<p id="nb_compost"></p>
+<p>
+    Cette carte provient des données de OpenStreetMap qui est une carte
+    communautaire. Autrement dit ce sont des gens comme vous et moi qui la
+    construisons. Il se peut qu'il manque des données récentes, exactement
+    comme des composts ou des bène de récolte de déchets alimentaires. <br/>
+    Alors PARTEZ À L'EXPLORATION AUTOUR DE VOUS et mappez :
+</p>
+
+<button onclick="ajout()">Ajouter/modifier un compost</button>
+<div class="afficher_ajout" id="afficher_ajout">
+    <br>
+
+    <fieldset>
+        <legend>Veuillez renseigner les informations suivantes :</legend>
+        <div>
+            <br>
+            Type de compost
+            <input type="radio" id="Compost_bois" name="type"/>
+            <label for="Compost_bois">Compost en bois</label>
+
+            <input type="radio" id="Compost_plastique" name="type"/>
+            <label for="Compost_plastique">Compost en plastique</label>
+
+            <input type="radio" id="Bac" name="type"/>
+            <label for="Bac">Bac de collecte (souvent en métal)</label>
+
+
+            <legend>Accès au compost :</legend>
+            <input type="radio" id="public" name="private"/>
+            <label for="public">Public</label>
+
+            <input type="radio" id="prive" name="private"/>
+            <label for="prive">Privé (accès avec une clé)</label>
+
+            <input type="radio" id="personnel" name="private"/>
+            <label for="personnel">Personnel (sur un terrain privé)</label>
+
+
+            <legend>On peut mettre</legend>
+            <div>
+                <input type="checkbox" id="huiles" name="mettre"/>
+                <label for="huiles">Des huiles usagées</label>
+
+                <input type="checkbox" id="viande" name="mettre"/>
+                <label for="viande">De la viande </label>
+
+                <input type="checkbox" id="os" name="mettre"/>
+                <label for="os">Des os</label>
+            </div>
+            <br>
+            <button type="submit">Ajouter</button>
+    </fieldset>
+
+</div>
+<h3>Coucou</h3>
+
+<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+<script>
+    var overpassUrl = "https://overpass-api.de/api/interpreter";
+    // Initialiser la carte
+    var map = L.map("map").setView([46.603354, 1.888334], 6); // Centrer sur la France
+
+    // Ajouter une couche de tuiles OpenStreetMap
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(map);
+
+
+    // mettre directement les points
+    nb_compost.textContent = " Recherche des compost en France...";
+    var overpassQuery = '[out:json]; area["name"="France"]->.searchArea;  node["amenity"="recycling"]["recycling_type"="container"]["recycling:food_waste"="yes"](area.searchArea);out;';
+    fetch(overpassUrl, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: "data=" + encodeURIComponent(overpassQuery),
+    })
+        .then((response) => response.json())
+        .then((data) => {
+            //console.log(data["elements"]);
+            let i = 0;
+            let j = 0
+            let somme_lat = 0;
+            let somme_long = 0;
+            data["elements"].forEach((element) => {
+                let long = element["lon"];
+                let lat = element["lat"];
+                j += 1;
+
+
+                // Vérifie si l'élément contient un tag avec les mots-clés à ignorer
+                let ignore = false;
+                Object.entries(element["tags"]).forEach(([key, value]) => {
+                    if (String(key).includes("recycling:")) {
+                        if (String(key).includes("can") || String(key).includes("glass") ||
+                            String(key).includes("paper") || String(key).includes("plastic") ||
+                            String(key).includes("carton") || String(key).includes("metal")) {
+                            ignore = true;
+                            return; // Arrête la boucle sur les tags pour cet élément
+                        }
+                    }
+                });
+
+                // Si l'élément doit être ignoré, on passe au suivant
+                if (ignore) {
+                    return;
+                }
+
+                // Sinon, on continue le traitement normal
+
+                somme_lat += lat;
+                somme_long += long;
+                var pt = L.latLng(lat, long);
+                let Autorisé = "\nAutorisé : ";
+                let Interdit = "";
+
+                Object.entries(element["tags"]).forEach(([key, value]) => {
+                    if (String(key).includes("recycling:")) {
+                        if (value == "no") {
+                            Interdit += (Interdit === "" ? "\nInterdit : " : "") + key.substr(10) + ", ";
+                        } else if (value == "yes") {
+                            Autorisé += key.substr(10) + ", ";
+                        }
+                    }
+                });
+
+
+                fetch("sites1.php", {
+                    method: "POST",
+                    // headers: {
+                    //   "Content-Type": "application/x-www-form-urlencoded",
+                    // },
+                    body: new URLSearchParams({
+                        osm: JSON.stringify({longitude: long, latitude: lat})
+                    })
+                })
+
+                    .then((response) => response.text())
+                    .then((data) => {
+                        // console.log("donnees avant" + data)
+                        //  final = donneesBrutes.slice(1, -3);
+                        console.log(data)
+                    });
+
+
+                Autorisé = Autorisé.slice(0, -2);
+                Interdit = Interdit.slice(0, -2);
+                var marker = L.marker(pt, {title: "Composteur : " + Autorisé + Interdit});
+                marker.options.id = i;
+                marker.addTo(map);
+                i += 1;
+                console.log(element["tags"])
+                //ajouter évenemtn click
+
+            });
+            console.log("nb points osm", j);
+
+            //On rempli le nb trouvé et on centre la carte sur les compost
+            nb_compost.textContent = i + " composts trouvés dans la france";
+            let lat_moy = somme_lat / i;
+            let long_moy = somme_long / i;
+        });
+
+
+    function ville() {
+        nb_compost.textContent = " Recherche dans votre ville en cours ...";
+        ville_search = prompt("Nom de votre ville");
+        console.log(ville_search);
+
+
+        var overpassQuery =
+            '[out:json]; area["name"="' +
+            ville_search +
+            '"]->.searchArea;  node["amenity"="recycling"]["recycling_type"="container"]["recycling:food_waste"="yes"](area.searchArea);out;';
+
+        fetch(overpassUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: "data=" + encodeURIComponent(overpassQuery),
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                // on prend la long et la lat et on rajoute le marqueur, on fait des listes pour ensuite faire des calculsx
+                console.log(data["elements"]);
+                let i = 0;
+                let somme_lat = 0;
+                let somme_long = 0;
+                data["elements"].forEach((element) => {
+
+                    let long = element["lon"];
+                    let lat = element["lat"];
+
+                    somme_lat += lat;
+                    somme_long += long;
+                    // console.log(long, lat);
+                    let pt = L.latLng(lat, long);
+                    // Interdit ou autorisé :
+                    let A = 0;
+                    let I = 0;
+                    let Autorise = "<ul>";
+                    let Interdit = "<ul>";
+                    Object.entries(element["tags"]).forEach(([key, value]) => {
+                            if (String(key).includes("recycling:")) {
+                                key = key.replace("recycling:", "");
+                                if (value === "no") {
+                                    Interdit += "<li>" + key + " </li>";
+                                } else if (value === "yes") {
+                                    // key = key.substr(10);
+                                    Autorise += "<li>" + key + " </li>";
+                                }
+                            }
+                        }
+                    )
+
+
+                    Autorise += "</ul>"
+                    Interdit += "</ul>"
+
+
+                    var marker = L.marker(pt, {title: "Composteur : \n Autorisé : " + Autorise + "\n Interdit : " + Interdit});
+                    marker.options.id = i;
+                    marker.addTo(map);
+                    i += 1;
+                    console.log(element["tags"])
+                    //ajouter évenemtn click
+                    L.DomEvent.on(marker, 'click', function () {
+                        console.log("cliquer");
+                        let tab_v = document.getElementById("tableau");
+                        tab_v.style.visibility = "visible";
+
+                        let Autor = document.getElementById("Autor");
+                        Autor.innerHTML = Autorise;
+
+                        let Inter = document.getElementById("Inter");
+                        Inter.innerHTML = Interdit;
+
+
+                        let trajet = document.getElementsByClassName("trajet");
+
+
+                        Array.from(trajet).forEach(function (element) {
+                            element.addEventListener("click", function () {
+                                console.log(element.id);
+                                navigator.geolocation.getCurrentPosition(
+                                    (position) => {
+
+                                        const lat_pos = position.coords.latitude;
+                                        const long_pos = position.coords.longitude;
+                                        console.log(`Latitude: ${lat_pos}, Longitude: ${long_pos}`);
+
+
+                                        let osm = "https://www.openstreetmap.org/directions?engine=fossgis_osrm_" + element.id + "&route=";
+                                        osm = osm + lat_pos + "%2C" + long_pos + "%3B" + lat + "%2C" + long + "#";
+                                        console.log(osm);
+                                        window.open(osm);
+
+                                    },
+                                    (error) => {
+                                        console.error("Erreur de géolocalisation :", error.message);
+                                    })
+                            })
+                        })
+
+
+                    });
+                    //On rempli le nb trouvé et on centre la carte sur les compost
+                    nb_compost.textContent = i + " composts trouvés dans " + ville_search;
+                    let lat_moy = somme_lat / i;
+                    let long_moy = somme_long / i;
+
+                    map.flyTo([lat_moy, long_moy], 13);
+                });
+            })
+    }
+
+    // fin de la fonction ville
+
+
+    function lieu() {
+        nb_compost.textContent = " Recherche du compost le plus poche...";
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat_pos = position.coords.latitude;
+                const long_pos = position.coords.longitude;
+                console.log(`Latitude: ${lat_pos}, Longitude: ${long_pos}`);
+
+                var pt = L.latLng(lat_pos, long_pos);
+                var greenIcon = L.icon({
+                    iconUrl: './bleu.png',
+                    iconSize: [30, 30], // size of the icon
+                    iconAnchor: [30, 120], // point of the icon which will correspond to marker's location
+                })
+
+                var marker = L.marker(pt, {icon: greenIcon});
+                marker.addTo(map);
+
+
+                var overpassQuery =
+                    '[out:json]; area["name"="France"]->.searchArea;  node["amenity"="recycling"]["recycling_type"="container"]["recycling:food_waste"="yes"](area.searchArea);out;';
+
+                fetch(overpassUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded",
+                    },
+                    body: "data=" + encodeURIComponent(overpassQuery),
+                })
+                    .then((response) => response.json())
+                    .then((data) => {
+                        d_min = 99999999999999;
+                        long_min = 0;
+                        lat_min = 0;
+                        i = 0;
+                        let donnees = "";
+
+                        data["elements"].forEach((element) => {
+
+                            let long = element["lon"];
+                            let lat = element["lat"];
+
+                            // Si on veut aficher tous les points
+
+
+                            //  calcul de la distance :
+
+                            const dLat = ((lat_pos - lat) * Math.PI) / 180;
+                            const dLon = ((long_pos - long) * Math.PI) / 180;
+                            const a =
+                                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                                Math.cos((lat * Math.PI) / 180) *
+                                Math.cos((lat_pos * Math.PI) / 180) *
+                                Math.sin(dLon / 2) *
+                                Math.sin(dLon / 2);
+                            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                            const distance = 6371 * c * 1000; // Distance en m
+
+                            if (distance < d_min) {
+                                d_min = distance;
+                                long_min = long;
+                                lat_min = lat;
+                                donnees = element["tags"];
+                            }
+                        });
+                        //On met un marker sur le compost le plus proche
+
+
+                        let A = 0;
+                        let I = 0;
+                        let Autorisé = "\nAutorisé : ";
+                        let Interdit = "";
+
+                        Object.entries(donnees).forEach(([key, value]) => {
+                                if (String(key).includes("recycling:")) {
+                                    if (value == "no") {
+                                        I += 1;
+                                        if (I == 1) {
+                                            Interdit = "\nInterdit : "
+                                        }
+
+                                        key = key.substr(10);
+                                        Interdit += key + ", ";
+                                    } else if (value == "yes") {
+                                        key = key.substr(10);
+                                        Autorisé += key + ", ";
+                                    }
+                                }
+                            }
+                        )
+                        var pt = L.latLng(lat_min, long_min);
+                        var greenIcon = L.icon({
+                            iconUrl: './compost_proche.png',
+                            iconSize: [60, 120], // size of the icon
+                            iconAnchor: [30, 120], // point of the icon which will correspond to marker's location
+                        })
+
+                        var marker = L.marker(pt, {icon: greenIcon});
+                        marker.addTo(map);
+                        // cliquer sur le point
+
+                        L.DomEvent.on(marker, 'click', function () {
+                            console.log("cliquer");
+
+                            let info = document.getElementById("info_compost");
+                            info.textContent = "latitude : " + lat_min + " longitude : " + long_min;
+                        }, this);
+
+                        Autorisé = Autorisé.slice(0, -2);
+                        Interdit = Interdit.slice(0, -2);
+                        var marker = L.marker(pt, {title: "Composteur : " + Autorisé + Interdit});
+
+
+                        map.flyTo([lat_pos, long_pos], 13);
+
+                        let osm = "https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=";
+                        osm = osm + lat_pos + "%2C" + long_pos + "%3B" + lat_min + "%2C" + long_min + "#";
+                        console.log(osm);
+
+                        marker.addTo(map);
+                        nb_compost.textContent =
+                            "Le compost le plus proche est à " +
+                            Math.round(d_min) + osm +
+                            "m (cf carte)";
+                        // let lat_moy = somme_lat / i;
+                        // let long_moy = somme_long / i;
+                        // console.log(long_moy);
+                        // map.flyTo([lat_moy, long_moy], 13);
+                    });
+
+                // par exemple pour poser un marqueur au point de géo-localisation :
+            });
+    }
+
+    (error) => {
+        console.error("Erreur de géolocalisation :", error.message);
+    }
+
+    function ajout() {
+        // fetch("ajout_compost.php", {
+        //   method: "POST",
+        //   headers: {
+        //     "Content-Type": "application/x-www-form-urlencoded",
+        //   },
+        //   body: new URLSearchParams({ param: "3" }),
+        // })
+        //   .then((response) => response.text())
+        //   .then((data) => {
+        //     console.log("coucou");
+        //   })
+        //   .catch((error) => {
+        //     console.error("Error:", error);
+        //   });
+
+        //Rajout des compost dans notre BD
+        //Afficher le quesitonnaire
+        const afficher = document.getElementById("afficher_ajout");
+
+        console.log("coucou");
+        afficher.style.visibility = "visible";
+    }
+</script>
+</body>
+</html>

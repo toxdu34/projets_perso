@@ -1,0 +1,10 @@
+body {
+  padding-left: 5%;
+  padding-right: 5%;
+  background-color: antiquewhite;
+  text-align: justify;
+}
+
+.link {
+  font-size: 20px;
+}

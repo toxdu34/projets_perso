@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <!-- Leaflet Fullscreen CSS -->
+    <link rel="stylesheet" href="leaflet/fullscreen/Control.FullScreen.css"/>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Leaflet Fullscreen JS -->
+    <script src="leaflet/fullscreen/Control.FullScreen.js"></script>
+
+    <script src="leaflet/shp/dist/shp.js"></script>
+    <script src="leaflet/leaflet-shpfile/leaflet.shpfile.js"></script>
+
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous"/>
+    <link href="./style_cartes.css" rel="stylesheet" type="text/css"/>
+</head>
+
+
+<body>
+
+<!--<h1>Carte des Points de Recyclage Organique<br/></h1>-->
+<div class="container" style="max-width: 100% !important">
+    <div class="row">
+        <div class="col-12 col-md-9 col-xs-12 col-sm-12">
+            <div id="map" class="map"></div>
+            <div>
+            <button style="display:inline" onclick="lieu()">
+                Trouver le compost le plus proche
+            </button>
+            <div id="nb_compost" style="text-align:right; display:inline; margin-left: 40px"></div>
+        </div>
+        </div>
+
+        <div class="col-12 col-xs-12 col-sm-12 col-md-3 ">
+            <div class="info_compost" id="info_compost" style="text-align: center"> Cliquez sur un point pour avoir des informations ou cliquez sur
+                la carte pour rajouter un compost.
+            </div>
+            <div id="rajouter_compost" style="visibility:hidden"><br>
+
+            </div>
+
+            <div id="tableau" style="display: none;" class="tabl">
+                <form action="sites1.php" method="post" id="formulaire_changer" style="display:inline">
+                    <label for="type">Type de structure : </label>
+                    <div id="type" style="text-align:center; font-weight: bold"></div>
+
+                    <label for="acces">Accès :</label>
+                    <div id="acces" style="text-align:center; font-weight: bold"></div>
+                    <br>
+
+                    <table style="border-collapse: collapse; text-align: center" ; width="100%">
+                        <tr style="border: 1px solid black; ">
+                            <td style="border: 1px solid black; width: 50%"><b>Autorisé</b></td>
+                            <td style="border: 1px solid black;"><b>Interdit</b></td>
+                        </tr>
+                        <tr style="border: 1px solid black;">
+                            <td style="border: 1px solid black;">
+                                <div id="Autor"></div>
+                            </td>
+                            <td style="border: 1px solid black;">
+                                <div id="Inter"></div>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <label for="gestion">Gestion faite par :</label>
+                    <div id="gestion" style="text-align:center; font-weight: bold"></div>
+                    <label for="infos_gestion">Site internet ou numéro du gestionnaire :</label>
+                    <div id="infos_gestion" style="text-align:center; font-weight: bold"></div>
+                    <label for="photo">Photo attachée :</label>
+                    <div id="photo" style="text-align:center; font-weight: bold"></div>
+                    Voir le trajet depuis votre position :
+
+                    <button type="button" id="foot" class="trajet"><img src="by_foot.png" width="30px" height="30px"/>
+                    </button>
+
+                    <button type="button" id="car" class="trajet"><img src="by_car.png" width="30px" height="30px"/>
+                    </button>
+                    <div id="waze"></div>
+                    <br>
+                    <div id="boutton">
+                        <button id="modifier_compost" >Modifier le compost</button>
+                    </div>
+
+                </form>
+                <button id="supprimer_compost" style="position: relative;
+top: -30px;
+left: 220px;">Suprimer le compost</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<script>
+    var map = L.map('map').setView([46.603354, 1.888334], 6);
+    var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    });
+    osmLayer.addTo(map);
+
+    // Ajout du contrôle plein écran
+    var fsControl = L.control.fullscreen();
+    map.addControl(fsControl);
+
+    map.on('click', onMapClick);
+
+    // Initialisation des variables pour le composteur sélectionné
+    // Ces variables seront mises à jour lors du clic sur un marqueur
+    let current_compost_id = null;
+    let current_lat = null;
+    let current_lon = null;
+
+    // --- DÉBUT : ATTACHEMENT UNIQUE DU GESTIONNAIRE SUBMIT DU FORMULAIRE ---
+    // On met en place le gestionnaire de soumission du formulaire UNE SEULE FOIS
+
+    // mettre directement les points
+    nb_compost.textContent = " Recherche des compost en France...";
+
+
+    fetch("sites1.php", {
+        method: "POST",
+        // headers: {
+        //   "Content-Type": "application/x-www-form-urlencoded",
+        // },
+        body: new URLSearchParams({france: "france"})
+    })
+
+        .then((response) => response.text())
+        .then((data) => {
+
+            try {
+                let donnees = JSON.parse(data);
+                if (Array.isArray(donnees)) {
+                    console.log("tableau")
+                    let i = 0;
+                    var composteursLayer = L.layerGroup();
+                    var conteneursLayer = L.layerGroup();
+                    donnees.forEach((compost) => {
+                        // console.log("compost.lat: ", compost.lat)
+
+                        let compost_id = compost.id
+                        let lon = compost.lon;
+                        let lat = compost.lat;
+                        let type = compost.type;
+
+
+                        if (type === "Conteneur") {
+                            var grayIcon = L.icon({
+                                iconUrl: 'marker-bleu.png',
+                                iconSize: [20, 38], // Taille de l'icône
+                                iconAnchor: [10, 38], // Point d'ancrage de l'icône
+                                popupAnchor: [0, -38] // Point d'ancrage de la popup
+                            });
+                            marker = L.marker([lat, lon], {icon: grayIcon});
+
+                            marker.options.id = i;
+                            conteneursLayer.addLayer(marker);
+                        } else {
+                            var greenIcon = L.icon({
+                                iconUrl: 'icon_vert.png',
+                                iconSize: [25, 38], // Taille de l'icône
+                                iconAnchor: [19, 38], // Point d'ancrage de l'icône
+                                popupAnchor: [0, -38] // Point d'ancrage de la popup
+                            });
+                            marker = L.marker([lat, lon], {icon: greenIcon});
+                            // marker = L.marker(pt, {title: "Composteur : "});
+                            marker.options.id = i;
+                            composteursLayer.addLayer(marker);
+                        }
+                        i += 1;
+
+                        L.DomEvent.on(marker, 'click', function () {
+                            info_compost(compost_id, lat, lon)
+                        });
+                    })
+                    console.log(composteursLayer);
+                    composteursLayer.addTo(map);
+                    conteneursLayer.addTo(map);
+                    var overlays = {
+                        "Conteneur": conteneursLayer,
+                        "Composteurs": composteursLayer
+                    };
+                    L.control.layers({}, overlays, {collapsed: false}).addTo(map);
+                    nb_compost.textContent = i + " bacs à biodéchets et composts trouvés dans la France";
+                }
+            } catch
+                (e) {
+                console.error("Erreur lors du parse JSON :", e);
+            }
+        })
+
+    // On utilise une référence pour l'écouteur du bouton "Modifier le compost"
+    let modifierCompostHandler = null;
+
+    // On utilise une Map pour stocker les écouteurs de trajet afin de les supprimer correctement
+    const trajetHandlers = new Map();
+
+
+    function info_compost(compost_id, lat, lon) {
+        console.log("cliqué : ", compost_id)
+        var sup_ancien = document.getElementById("supprimer_compost");
+        sup_ancien.style.visibility = "visible";
+        var afficher = document.getElementById("rajouter_compost");
+        afficher.style.visibility = "hidden";
+        var cacher = document.getElementById("formulaire_changer");
+        cacher.style.visibility = "visible";
+
+        if (currentMarker_click !== null) {
+            map.removeLayer(currentMarker_click);
+        }
+
+        // Mise à jour des variables globales
+        current_compost_id = compost_id;
+        current_lat = lat;
+        current_lon = lon;
+
+        let modifier = document.getElementById("boutton");
+        modifier.innerHTML = '<button id="modifier_compost" style="display:inline">Modifier le compost</button>';
+
+        let tab_v = document.getElementById("tableau");
+        console.log("dusplay es")
+        tab_v.style.display="block";
+
+        // --- CORRECTION ACCUMULATION DES ÉCOUTEURS POUR LES BOUTONS TRAJET ---
+        let trajet = document.getElementsByClassName("trajet");
+        Array.from(trajet).forEach((element => {
+
+            // 1. Suppression de l'ancien écouteur s'il existe
+            if (trajetHandlers.has(element.id)) {
+                element.removeEventListener("click", trajetHandlers.get(element.id));
+                trajetHandlers.delete(element.id);
+            }
+
+            // 2. Création du nouveau gestionnaire nommé
+            const newHandler = function () {
+                console.log("element, lat, lon avant appel fonction", element, lat, lon);
+                calcul_trajet(element.id, lat, lon)
+            };
+
+            // 3. Ajout du nouvel écouteur et stockage de la référence
+            element.addEventListener("click", newHandler);
+            trajetHandlers.set(element.id, newHandler);
+        }));
+        // --- FIN CORRECTION ACCUMULATION TRAJET ---
+
+
+        let Autor = document.getElementById("Autor");
+
+        let Inter = document.getElementById("Inter");
+
+
+        fetch("sites1.php", {
+            method: "POST",
+            // headers: {
+            //   "Content-Type": "application/x-www-form-urlencoded",
+            // },
+            body: new URLSearchParams({autorinter: compost_id})
+        })
+
+            .then((response) => response.text())
+            .then((data) => {
+                    console.log("ddata" + data)
+                    if (data === "<br />" || data == null) {
+                        console.log("rentré dans le if")
+                    }
+                    //  final = donneesBrutes.slice(1, -3);
+                    //console.log("afficher infos compost : ", data);
+                    try {
+                        let donnees = JSON.parse(data);
+                        if (Array.isArray(donnees)) {
+
+                            let Acces = document.getElementById("acces");
+                            let Type = document.getElementById("type");
+                            let Gestion = document.getElementById("gestion");
+                            let Info_gestion = document.getElementById("infos_gestion");
+                            let Photo = document.getElementById("photo");
+                            let Waze = document.getElementById("waze");
+
+                            let type = donnees[0]["donnees"]["type"];
+                            let acces = donnees[0]["donnees"]["acces"];
+                            let gestion = donnees[0]["donnees"]["gestion"];
+                            if (gestion == null) {
+                                gestion = "Pas de données";
+                            }
+                            let info_gestion = donnees[0]["donnees"]["info_gestion"];
+
+                            if (info_gestion == null) {
+                                info_gestion = "Pas de données";
+                            }
+
+                            Waze.innerHTML = "<a href='https://www.waze.com/ul?ll=" + lat + "%2C" + lon + "&navigate=yes&zoom=17'>Y aller avec Waze</a>";
+
+                            Type.innerHTML = type;
+                            Acces.innerHTML = acces;
+                            Gestion.innerHTML = gestion;
+                            Info_gestion.innerHTML = info_gestion;
+                            Photo.innerHTML = "<img src='./photos/" + compost_id + ".png' alt='Pas de photo' style='width:50%'>"
+
+                            // Autoriser
+                            let Autorise = "<br><ul>";
+                            //console.log(donnees[0]["autor"]);
+
+                            let donnees_autor = donnees[0]["autor"];
+
+                            if (donnees_autor === "" || donnees_autor == null) {
+                                Autorise = "Pas de données"
+                            } else {
+                                donnees_autor.forEach((un_autor) => {
+                                    Autorise = Autorise + "<li>" + un_autor + "</li>";
+                                })
+                            }
+                            Autorise = Autorise + "</ul>";
+                            Autor.innerHTML = Autorise;
+
+                            // Interdit
+                            let Interdit = "<br><ul>";
+                            const donnees_inter = donnees[0]["inter"]
+                            if (donnees_inter === "" || donnees_inter == null) {
+                                Interdit = "Pas de donnéees"
+                            } else {
+                                //console.log(donnees[0]["inter"]);
+                                donnees_inter.forEach((un_inter) => {
+                                    Interdit = Interdit + "<li>" + un_inter + "</li>";
+                                })
+                            }
+                            Interdit = Interdit + "</ul>";
+                            Inter.innerHTML = Interdit;
+
+
+                            // CLIQUER SUR MODIFIER LE COMPOST
+
+                            let modif_compost = document.getElementById("modifier_compost")
+
+                            // --- CORRECTION ACCUMULATION DES ÉCOUTEURS POUR LE BOUTON MODIFIER ---
+                            // 1. Supprimer l'ancien écouteur s'il existe
+                            if (modifierCompostHandler) {
+                                modif_compost.removeEventListener("click", modifierCompostHandler);
+                            }
+
+                            // 2. Créer le nouveau gestionnaire nommé
+                            modifierCompostHandler = function () {
+                                modifier_compost(compost_id, Autorise, Interdit, acces, Acces, type, Type, donnees_autor, donnees_inter)
+                            };
+
+                            // 3. Ajouter le nouvel écouteur et stocker la référence
+                            modif_compost.addEventListener("click", modifierCompostHandler);
+                            // --- FIN CORRECTION ACCUMULATION MODIFIER ---
+
+
+                        }
+                    } catch
+                        (e) {
+                        console.error("Erreur lors du parse JSON :", e);
+                    }
+                }
+            )
+    }
+
+    var nouv = 0;
+    // LE FORMULAIRE POUR MODIFIER UN COMPOST UNE FOIS QU'ON A CLIQUÉ SUR UN POINT
+    const form = document.getElementById('formulaire_changer');
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();   // Empêche l'envoi du formulaire standard qui recharge la page
+
+        // On utilise les variables globales mises à jour
+        const compost_id = current_compost_id;
+        const lat = current_lat;
+        const lon = current_lon;
+
+        if (!compost_id) {
+            console.error("Erreur: ID du compost non défini lors de la soumission.");
+            return;
+        }
+
+        const formData = new FormData(form);
+        const url = form.getAttribute('action');
+        let enregistrer = document.getElementById("boutton");
+
+        fetch(url, {
+            method: 'POST', // Utilise la méthode POST
+            body: formData // Les données du formulaire
+        })
+            .then(response => {
+                // Vérifie si la requête a réussi (statut 200-299)
+                if (!response.ok) {
+                    throw new Error(`Erreur HTTP! Statut: ${response.status}`);
+                }
+                // Tente de parser la réponse comme du texte
+                return response.text();
+            })
+            .then(data => {
+                // Traitement réussi
+                console.log(data);
+                if (data.includes("ne peut pas") || data.includes("Fatal error")) {
+                    // Afficher l'erreur retournée par le serveur
+                    enregistrer.innerHTML = '<div style="color:red">' + data + '</div>' +
+                        ' <input type="submit" id="enregistrer_modif" value="Enregistrer les modifications">'
+                } else {
+                    if (nouv === 1) {
+                        alert("compost créé !");
+                        location.reload();
+                    }
+                    // Si succès, réafficher les informations (sortir du mode modification)
+                    info_compost(compost_id, lat, lon)
+                }
+            })
+            .catch(error => {
+                // Traitement échoué (erreur réseau ou statut HTTP non ok)
+                console.error("Échec de l'envoi du formulaire ou erreur serveur:", error);
+            });
+    });
+
+    // --- FIN : ATTACHEMENT UNIQUE DU GESTIONNAIRE SUBMIT DU FORMULAIRE ---
+
+
+    function modifier_compost(compost_id, Autorise, Interdit, acces, Acces, type, Type, donnees_autor, donnees_inter) {
+
+        var sup_ancien = document.getElementById("supprimer_compost");
+        sup_ancien.style.visibility = "visible";
+
+        // Modifier le type de compost
+        let liste_type = ["Conteneur", "Compost bois", "Compost plastique"];
+        let contenu_changer = '<select name="type" id="type_change">';
+        liste_type.forEach((liste_type_elt => {
+            if (liste_type_elt === type) {
+                contenu_changer += '<option value="' + liste_type_elt + '" selected> &nbsp;' + liste_type_elt + '</option>';
+            } else {
+                contenu_changer += '<option value="' + liste_type_elt + '"> &nbsp;' + liste_type_elt + '</option>'
+
+            }
+        }))
+        // NOTE IMPORTANTE : L'ID est maintenant dans un champ caché, il sera transmis lors de la soumission du formulaire
+        contenu_changer += '<input type="hidden" name="id" value="' + compost_id + '">';
+        Type.innerHTML = contenu_changer;
+
+
+        let acces_changer = '<select name="acces" id="acces_change"> '
+        let liste_acces = ["public", "privé", "institution"]
+        liste_acces.forEach((liste_acces_elt => {
+            if (liste_acces_elt === acces) {
+                acces_changer += '<option value="' + liste_acces_elt + '" selected> &nbsp;' + liste_acces_elt + '</option>';
+            } else {
+                acces_changer += '<option value="' + liste_acces_elt + '"> &nbsp;' + liste_acces_elt + '</option>';
+            }
+        }))
+        Acces.innerHTML = acces_changer;
+        //
+
+        let Tout_elt = ["produits laitiers", "tonte de pelouse", "reste de repas", "os", "poisson", "huile", "sac biodégradable", "viande", "cendres", "essuie-tout", "marc de café"]
+
+        let Autorise_changer = "";
+        let Interdit_changer = "";
+
+        Tout_elt.forEach((elt) => {
+            //Partie autorisée
+            if (donnees_autor == null) {
+                donnees_autor = "reste de repas";
+            }
+            if (donnees_autor.includes(elt) === true) {
+
+                Autorise_changer += '<input type="checkbox" name="mettre[]" id=" ' + elt + '_autor"  value="' + elt + '" checked  /><label for="' + elt + '_autor"/> &nbsp; ' + elt + '</label><br>';
+            } else {
+                // console.log(elt, "n'est pas dans", donnees[0]["inter"]);
+                Autorise_changer += '<input type="checkbox" name="mettre[]" id="' + elt + '_autor" value="' + elt + '"/><label for="' + elt + '_autor"/> &nbsp; ' + elt + '</label><br>';
+            }
+
+
+            //Partie Interdite
+            if (donnees_inter == null) {
+                donnees_inter = "tonte de pelouse"
+            }
+            if (donnees_inter.includes(elt) === true) {
+                // console.log(elt, "est dans", donnees_inter);
+                Interdit_changer += '<input type="checkbox" name="pas_mettre[]" id="' + elt + '_inter" value="' + elt + '" checked /><label for="' + elt + '_inter">  &nbsp;' + elt + '</label><br>';
+            } else {
+                //  console.log(elt, "n'est pas dans", donnees[0]["inter"]);
+                Interdit_changer += '<input type="checkbox" name="pas_mettre[]" id="' + elt + '_inter" value="' + elt + '"><label for="' + elt + '_inter"> &nbsp; ' + elt + '</label><br>';
+            }
+
+
+        })
+        Inter.innerHTML = Interdit_changer;
+        Autor.innerHTML = Autorise_changer;
+        let enregistrer = document.getElementById("boutton");
+        enregistrer.innerHTML = '<input type="submit" id="enregistrer_modif" value="Enregistrer les modifications">'
+
+
+    }
+
+
+    function calcul_trajet(id, lat, lon) {
+        console.log("elt, lat, long", id, lat, lon);
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+
+                const lat_pos = position.coords.latitude;
+                const long_pos = position.coords.longitude;
+                console.log(`Latitude: ${lat_pos}, Longitude: ${long_pos}`);
+
+                // MARCHE PAS SI JE CLIQUE SUT VOITURE OU AUTRE
+                let osm = "https://www.openstreetmap.org/directions?engine=fossgis_osrm_" + id + "&route=";
+                osm = osm + lat_pos + "%2C" + long_pos + "%3B" + lat + "%2C" + lon + "#";
+                console.log(osm);
+                window.open(osm);
+
+            },
+            (error) => {
+                console.error("Erreur de géolocalisation :", error.message);
+            })
+    }
+
+
+    function lieu() {
+
+        var composteursLayer = L.layerGroup()
+        composteursLayer.clearLayers();
+
+        nb_compost.textContent = " Recherche du compost le plus poche...";
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat_pos = position.coords.latitude;
+                const long_pos = position.coords.longitude;
+                console.log(`Latitude: ${lat_pos}, Longitude: ${long_pos}`);
+
+                var pt = L.latLng(lat_pos, long_pos);
+                var greenIcon = L.icon({
+                    iconUrl: './bleu.png',
+                    iconSize: [30, 30], // size of the icon
+                    iconAnchor: [120, 0], // point of the icon which will correspond to marker's location
+                })
+
+                var marker = L.marker(pt, {icon: greenIcon},);
+                marker.addTo(map);
+
+                fetch("sites1.php", {
+                    method: "POST",
+                    // headers: {
+                    //   "Content-Type": "application/x-www-form-urlencoded",
+                    // },
+                    body: new URLSearchParams({france: "france"})
+                })
+                    .then((response) => response.json())
+                    .then((data) => {
+
+                        console.log(data);
+                        try {
+                            console.log("avant json.partse")
+                            //donnees = JSON.parse(data);
+                            let donnees = data;
+                            console.log("avant array.isarray")
+                            if (Array.isArray(donnees)) {
+                                console.log("tableau")
+                                let i = 0;
+                                let d_min = 99999999999999;
+                                let long_min = 0;
+                                let lat_min = 0;
+                                let id=0;
+                                i = 0;
+                                donnees.forEach((compost) => {
+
+                                    let long = compost.lon;
+                                    let lat = compost.lat;
+
+
+                                    // Si on veut aficher tous les points
+
+
+                                    //  calcul de la distance :
+
+                                    const dLat = ((lat_pos - lat) * Math.PI) / 180;
+                                    const dLon = ((long_pos - long) * Math.PI) / 180;
+                                    const a =
+                                        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                                        Math.cos((lat * Math.PI) / 180) *
+                                        Math.cos((lat_pos * Math.PI) / 180) *
+                                        Math.sin(dLon / 2) *
+                                        Math.sin(dLon / 2);
+                                    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                                    const distance = 6371 * c * 1000; // Distance en m
+
+                                    if (distance < d_min) {
+                                        d_min = distance;
+                                        long_min = long;
+                                        lat_min = lat;
+                                        id=compost.id;
+
+                                    }
+                                });
+                                //On met un marker sur le compost le plus proche
+
+
+                                let A = 0;
+                                let I = 0;
+                                let Autorise = "\nAutorisé : ";
+                                let Interdit = "";
+
+                                Object.entries(donnees).forEach(([key, value]) => {
+                                        if (String(key).includes("recycling:")) {
+                                            if (value === "no") {
+                                                I += 1;
+                                                if (I === 1) {
+                                                    Interdit = "\nInterdit : "
+                                                }
+
+                                                key = key.substr(10);
+                                                Interdit += key + ", ";
+                                            } else if (value === "yes") {
+                                                key = key.substr(10);
+                                                Autorise += key + ", ";
+                                            }
+                                        }
+                                    }
+                                )
+                                var pt = L.latLng(lat_min, long_min);
+                                var greenIcon = L.icon({
+                                    iconUrl: './compost_proche.png',
+                                    iconSize: [0, 0], // size of the icon
+                                    iconAnchor: [30, 120], // point of the icon which will correspond to marker's location
+                                })
+
+                                var marker = L.marker(pt, {icon: greenIcon});
+                                //marker.addTo(map);
+                                // cliquer sur le point
+
+                                L.DomEvent.on(marker, 'click', function () {
+
+
+                                    let info = document.getElementById("info_compost");
+                                    info.textContent = "latitude : " + lat_min + " longitude : " + long_min;
+                                }, this);
+
+                                Autorise = Autorise.slice(0, -2);
+                                Interdit = Interdit.slice(0, -2);
+                                map.flyTo([lat_pos, long_pos], 13);
+                                nb_compost.textContent ="Le compost le plus proche est à " + Math.round(d_min) + "m.";
+                                info_compost(id,lat_min,long_min)
+
+                            }
+                        } catch
+                            (e) {
+                            console.error("Erreur lors du parse JSON :", e);
+                        }
+                    })
+            })
+    }
+
+    currentMarker_click = null;
+    var current_lat_click = null;
+    var current_lon_click = null;
+
+    function onMapClick(e) {
+        var sup_ancien = document.getElementById("supprimer_compost");
+        sup_ancien.style.visibility = "hidden";
+        console.log("You clicked the map at " + e.latlng);
+        contenu_modi = document.getElementById("rajouter_compost");
+        contenu_modi.innerHTML = '<button type="button" id="valid_rajout">Cliquez ici pour rajouter le compost</button>';
+
+        current_lat_click = e.latlng.lat;
+        current_lon_click = e.latlng.lng;
+
+        // Supprime l'ancien marqueur s'il existe
+        if (currentMarker_click !== null) {
+            map.removeLayer(currentMarker_click);
+        }
+
+        var pt = L.latLng(current_lat_click, current_lon_click);
+
+        var greenIcon = L.icon({
+            iconUrl: './compost_proche.png',
+            iconSize: [30, 30],
+            iconAnchor: [12, 20],
+        });
+
+        // Crée un nouveau marqueur et le stocke dans la variable globale
+        currentMarker_click = L.marker(pt, {icon: greenIcon});
+        currentMarker_click.addTo(map);
+
+        var afficher = document.getElementById("rajouter_compost");
+        afficher.style.visibility = "visible";
+
+        var cacher = document.getElementById("tableau");
+        cacher.style.display = "none";
+
+        var valider = document.getElementById('valid_rajout');
+        valider.addEventListener('click', function (e) {
+            console.log("envoie de ", current_lon_click)
+
+
+            fetch("sites1.php", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: new URLSearchParams({
+                    lat_click: current_lat_click,
+                    lon_click: current_lon_click
+                })
+            })
+
+
+                .then((response) => response.text())
+                .then((data) => {
+                    console.log("oui non",data);
+                    var aff = document.getElementById("tableau");
+                    aff.style.display = "block";
+                    var afff = document.getElementById("rajouter_compost");
+                    afff.style.visibility = "hidden";
+
+                    var unquotedData = data.replace(/"/g, '').trim();
+                    const number = parseInt(unquotedData, 10);
+
+                    if (!isNaN(number)) {
+                        console.log("Nombre converti :", number);
+                    } else {
+                        console.error("Impossible de convertir en nombre :", data);
+                    }
+                    let Acces = document.getElementById("acces");
+                    let Type = document.getElementById("type");
+                    // var pt = L.latLng(current_lat_click, current_lon_click);
+//modifier_compost(compost_id, Autorise, Interdit, acces, Acces, type, Type, donnees_autor, donnees_inter)
+                    current_compost_id = number;
+                    nouv = 1;
+                    modifier_compost(number, "", "", "", Acces, "", Type, null, null)
+                })
+        })
+    }
+
+
+    supp = document.getElementById("supprimer_compost");
+    supp.addEventListener('click', function (e) {
+        console.log("surrpimer");
+        var changer = document.getElementById("tableau");
+        changer.style.display = "none";
+        var sup_ancien = document.getElementById("supprimer_compost");
+        sup_ancien.style.visibility = "hidden";
+        var supprimer = document.getElementById("rajouter_compost");
+        supprimer.style.visibility = "visible";
+        supprimer.innerHTML = "Êtes-vous certains de vouloir supprimer ce compost ? " +
+            "<button id='oui'>Oui</button><button id='non'>Non</button>";
+
+        var pas_supp = document.getElementById("non");
+        pas_supp.addEventListener('click', function (e) {
+            location.reload();
+        })
+        var supp_confirmation = document.getElementById("oui");
+        supp_confirmation.addEventListener('click', function (e) {
+
+            console.log("supprimer le compost :", current_compost_id);
+            fetch("sites1.php", {
+                method: "POST",
+                // headers: {
+                //   "Content-Type": "application/x-www-form-urlencoded",
+                // },
+                body: new URLSearchParams({supprimer: current_compost_id})
+            })
+                .then((response) => response.text())
+                .then((data) => {
+                    console.log(data);
+                })
+            alert("Le compost a bien été supprimé  !")
+            location.reload();
+        })
+
+    });
+
+</script>
+</body>
+</html>

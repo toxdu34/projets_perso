@@ -1,0 +1,52 @@
+h1 {
+  font-size: 80px;
+  font-family: "Castellar", serif;
+  text-align: center;
+  font-weight: normal;
+  color: blue;
+  margin-bottom: -5%;
+}
+
+body {
+  background-image: url("https://www.meisterdrucke.fr/kunstwerke/1260px/NASA_Images_-_Earth_from_space_-_Europe_seen_from_a_satellite_c1980s_-_%28MeisterDrucke-1160560%29.jpg");
+  background-size: cover;
+
+  background-repeat: no-repeat;
+}
+.link {
+  color: blue;
+}
+
+.intro {
+  text-align: center;
+  font-size: 50px;
+  color: rgb(197, 240, 5);
+  font-family: "Edwardian Script ITC";
+  margin-top: 10%;
+}
+
+strong {
+  color: rgb(255, 0, 0);
+  font-family: Arial;
+  font-style: italic;
+  font-size: 30px;
+}
+
+.carte_photo {
+  text-align: center;
+  margin-bottom: 15%;
+}
+
+.webmateam {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  font-family: Cambria;
+  font-size: 30px;
+  margin-top: 15%;
+}
+
+.photo {
+  width: 300px;
+  height: 300px;
+}

@@ -1,0 +1,27 @@
+body {
+  background-color: antiquewhite;
+}
+
+.button {
+  text-align: center;
+}
+.dep {
+  text-align: center;
+}
+
+.button2 {
+  width: 40%;
+}
+
+.legend {
+  background-color: white;
+  box-shadow: 5px 5px 10px black;
+  border-radius: 5px;
+  padding: 5px;
+}
+.legend i {
+  width: 18px;
+  height: 18px;
+  float: left;
+  margin-right: 8px;
+}

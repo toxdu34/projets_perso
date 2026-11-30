@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+taper directement <br>
+http://localhost/autre/compost/rajouter%20compost%20depuis%20json.html
+<script>
+
+    let type="Conteneur";
+    let publique="public";
+    let gestion="Ville de Montpellier";
+    let info_gestion="https://www.montpellier.fr/vie-quotidienne/vivre-ici/gerer-ses-dechets/je-trie-mes-dechets-et-ressources/trier-les-biodechets";
+    let mettre=["poisson","reste de repas","viande", "fromage", "carton"];
+    let pas_mettre=["huile"];
+
+
+    // Utilisation de fetch pour récupérer le fichier
+    fetch("apport_volontaire_mtp.json")
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("Erreur lors du chargement du fichier JSON");
+            }
+            return response.json(); // Convertit la réponse en objet JSON
+        })
+        .then(data => {
+            // C'est ici que vos données sont disponibles
+            console.log("Donnees chargees avec succes :", data);
+
+            // Vous pouvez appeler une fonction pour traiter les données ici
+            maFonctionDeTraitement(data,type,publique, gestion, info_gestion, mettre, pas_mettre);
+        })
+        .catch(error => {
+            console.error("Erreur :", error);
+        });
+
+    function maFonctionDeTraitement(data,type,publique, gestion, info_gestion, mettre, pas_mettre) {
+
+
+
+
+        data["features"].forEach((feature)=> {
+            let long = feature["geometry"]["coordinates"][0];
+            let lat = feature["geometry"]["coordinates"][1];
+            console.log(publique);
+            fetch("sites1.php", {
+                method: "POST",
+                // headers: {
+                //   "Content-Type": "application/x-www-form-urlencoded",
+                // },
+                body: new URLSearchParams({
+                    donnees_json: JSON.stringify({longitude: long, latitude: lat,type:type,public:publique, gestion:gestion, info_gestion:info_gestion, mettre:mettre, pas_mettre:pas_mettre})
+
+                })})
+    .then((response) => response.text())
+        .then((data) => {
+            // console.log("donnees avant" + data)
+            //  final = donneesBrutes.slice(1, -3);
+            console.log("data retour du php",data)})})}
+</script>
+
+
+
+
+
+</script>

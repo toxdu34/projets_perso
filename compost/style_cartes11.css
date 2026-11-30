@@ -1,0 +1,222 @@
+body {
+    margin-top: 10px;
+    background-color: antiquewhite;
+}
+
+.map-container {
+    /*position: relative; !* Important: définit le cadre de référence *!*/
+    /*height: 500px; !* ou la taille que vous voulez *!*/
+}
+
+#map {
+    width: 100%;
+    height: 700px;
+}
+
+.tabl {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    bottom: 10%;
+    right: 1%;
+    top: auto;
+    left: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    width: 98%;
+    background-color: grey;
+    opacity: 0.95;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid black;
+}
+
+.info_compost {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    top: 1%; /* Collé en haut... */
+    right: auto; /* ...et à droite */
+    bottom: auto;
+    left: 12%;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    /* Votre style existant : */
+    background-color: grey;
+    opacity: 0.9;
+    padding: 2px;
+    border-radius: 5px;
+    border: 1px solid black;
+    width: 57%;
+}
+
+
+.supprimer_compost {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    bottom: 10px; /* Collé en haut... */
+    right: 10px; /* ...et à droite */
+    top: auto;
+    left: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    opacity: 0.95;
+}
+
+
+.rajouter {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    bottom: 15%; /* Collé en haut... */
+    right: 15%; /* ...et à droite */
+    top: auto;
+    left: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    opacity: 0.95;
+    /*background-color: gray;*/
+    width: 70%;
+}
+
+/*.rajouter_compost {*/
+/*    position: absolute; !* Sort du flux normal, ne laisse pas de trou *!*/
+/*    top: 130px; !* Collé en haut... *!*/
+/*    right: 60px; !* ...et à droite *!*/
+/*    z-index: 1000; !* Doit être supérieur au z-index de Leaflet (souvent 400) *!*/
+/*    opacity: 0.95;*/
+/*}*/
+
+/*.valid_rajout {*/
+/*    position: absolute; !* Sort du flux normal, ne laisse pas de trou *!*/
+/*    !*bottom: 0px; !* Collé en haut... *!*!*/
+/*    !*right: 60px; !* ...et à droite *!*!*/
+/*    z-index: 1000; !* Doit être supérieur au z-index de Leaflet (souvent 400) *!*/
+/*    opacity: 0.95;*/
+/*    !*width: 100%;*!*/
+/*}*/
+.cinquante{
+    width:10%;
+    display:inline;
+}
+
+
+.button {
+    text-align: center;
+}
+
+.dep {
+    text-align: center;
+}
+
+.button2 {
+    width: 40%;
+}
+
+
+.legend {
+    background-color: white;
+    box-shadow: 5px 5px 10px black;
+    border-radius: 5px;
+    padding: 5px;
+}
+
+.legend i {
+    width: 18px;
+    height: 18px;
+    float: left;
+    margin-right: 8px;
+}
+
+.afficher_ajout {
+    background-color: red;
+    visibility: hidden;
+}
+
+.leaflet-control-layers-overlays label:first-child {
+    color: blue;
+}
+
+.leaflet-control-layers-overlays label:nth-child(2) {
+    color: green;
+}
+
+
+
+/*ORDI*/
+@media (min-width: 600px){
+.map-container {
+    position: relative; /* Important: définit le cadre de référence */
+
+    /*height: 500px; !* ou la taille que vous voulez *!*/
+}
+
+#map {
+    width: 100%;
+    height: 800px;
+    z-index: 100;
+}
+
+.tabl {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    top: 20%;
+    right: 3%;
+    bottom: auto;
+    left: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    width: 22%;
+    background-color: grey;
+    opacity: 0.95;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid black;
+}
+
+.info_compost {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    top: 1%; /* Collé en haut... */
+    right: 7%  ; /* ...et à droite */
+    bottom: auto;
+    left: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    /* Votre style existant : */
+    background-color: grey;
+    opacity: 0.95;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid black;
+    width: 17%;
+
+}
+
+
+.supprimer_compost {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    bottom: 10px; /* Collé en haut... */
+    right: 10px; /* ...et à droite */
+    top: auto;
+    left: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    opacity: 0.95;
+}
+
+
+.rajouter {
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    bottom: 60%;
+    right: 7%; /* ...et à droite */
+    top: auto;
+    left: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    opacity: 0.95;
+    background-color: gray;
+    padding: 5px;
+    border-radius: 10px;
+    width: auto;
+    max-width: 17%;
+}
+.cinquante{
+    width:100%;
+}
+.trouver{
+    position: absolute; /* Sort du flux normal, ne laisse pas de trou */
+    bottom: 3%;
+    left: 1%; /* ...et à droite */
+    top: auto;
+    right: auto;
+    z-index: 1000; /* Doit être supérieur au z-index de Leaflet (souvent 400) */
+    opacity: 0.95;
+    /*background-color: gray;*/
+    /*width: 30%;*/
+}
+
+}

@@ -1,0 +1,6 @@
+DELETE t1 FROM composts t1
+INNER JOIN composts t2 
+WHERE 
+    t1.id > t2.id AND 
+    t1.longitude = t2.longitude AND 
+    t1.latitude = t2.latitude;
