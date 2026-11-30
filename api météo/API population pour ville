@@ -1,0 +1,10 @@
+import requests
+url="https://geo.api.gouv.fr/communes"
+
+reponse=requests.get(url, {"nom":"Pézenas"})
+
+donnees=reponse.json()
+
+nom,population=donnees[0]['nom'],donnees[0]['population']
+
+print(nom, population)

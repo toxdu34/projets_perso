@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Sun Apr 13 11:01:20 2025
+
+@author: scott
+"""
+
+import requests
+
+url = "https://overpass-api.de/api/interpreter"
+
+query = """
+[out:json][timeout:25];
+area[name="Montpellier"][place="city"]->.searchArea;
+(
+ 
+  node[amenity="restaurant"](area.searchArea);
+  way[amenity="restaurant"](area.searchArea);
+  relation["amenity"="restaurant"](area.searchArea);
+);
+out body;
+>;
+out skel qt;
+"""
+
+response = requests.get(url, params={'data': query})
+print(response.status_code)
+if response.status_code == 200:
+    data = response.json()
+    print(data) # Affiche les éléments ou une liste vide si aucun résultat
